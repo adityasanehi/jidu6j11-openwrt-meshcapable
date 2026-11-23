@@ -195,7 +195,14 @@ jobs:
           echo '::error::Image manifest contains basic wpad'
           exit 1
         fi
-        cp openwrt/bin/packages/aarch64_cortex-a53/base/wpad-mesh-mbedtls-*.apk out/
+        apks=(openwrt/bin/packages/aarch64_cortex-a53/base/wpad-mesh-mbedtls-*.apk)
+        test "${#apks[@]}" -eq 1
+        cp "${apks[0]}" "out/$(basename "${apks[0]}" | tr '~' '.')"
+        python3 scripts/test-legacy-sysupgrade.py openwrt/staging_dir/host/bin/fwtool
+        image=out/openwrt-qualcommbe-ipq95xx-jiorouter_ax6000-jidu6411-squashfs-sysupgrade.bin
+        python3 scripts/make-legacy-sysupgrade.py openwrt/staging_dir/host/bin/fwtool \
+          "$image" "${image%-squashfs-sysupgrade.bin}-legacy-sysupgrade.bin" > out/migration-info.json
+        git rev-parse HEAD > out/packaging-commit.txt
         cp build-info.env out/
         cp openwrt/.config out/build.config
         cp openwrt/feeds.conf out/feeds.conf

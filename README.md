@@ -34,10 +34,13 @@ These differences affect Wi-Fi range and thermals, so keep them in mind when com
 Builds are published on the [Releases page](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/releases) as `snapshot-YYYYMMDD`. The last 7 releases are kept, and older ones are deleted automatically. Each release contains:
 
 - **JIDU6411 sysupgrade image** and matching recovery initramfs. Other SKUs are not built.
+- **`*-jidu6411-legacy-sysupgrade.bin`**, for a physically confirmed JIDU6411 running older firmware that reports `jiorouter,ax6000-jidu6j11`. Its kernel and rootfs are unchanged; the archive directory and supported-board metadata match the older upgrader. Use the standard image for firmware already reporting `jiorouter,ax6000-jidu6411`. Always run `sysupgrade -T` first; never force an image.
 - **Matching `wpad-mesh-mbedtls-*.apk`**, emitted by the firmware build. It targets that exact firmware, not other snapshots.
 - **Build inputs:** image manifest, `.config`, base/device-support revisions, fork commit, feed revisions, hostapd recipe and applied iwinfo patch.
 - **`initramfs-uImage.itb`**, an image that boots from RAM. Use it for a first install or for recovery.
 - **`sha256sums`**, for checking that a download is intact.
+
+APK asset names use `.` in place of `~` so `sha256sums` matches the names GitHub serves. `migration-info.json` records the source image and unchanged payload hashes; `packaging-commit.txt` identifies the packaging code.
 
 GitHub also adds a "Source code" archive to every release. It only holds this repo's files (configs, scripts, patches), not OpenWrt itself.
 

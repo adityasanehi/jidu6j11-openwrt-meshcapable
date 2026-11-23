@@ -23,6 +23,8 @@ Unofficial OpenWrt snapshot builds for the Jio Router AX6000 (JIDU6J11). Not aff
 
 JIDU6411 only. Includes wpad-mesh-mbedtls built from the same OpenWrt/hostapd tree as the image; wpad-basic-mbedtls is excluded. Mesh operation on hardware has not yet been verified for this build.
 
+The legacy-sysupgrade image is only for a physically confirmed JIDU6411 whose old firmware reports jiorouter,ax6000-jidu6j11. Its kernel and rootfs are identical to the standard image. Check with sysupgrade -T; never force an image.
+
 > **Check your SKU before flashing.** Images are SKU-specific (wifi calibration and UART voltage differ). Flashing the wrong one can break wifi.
 
 | SKU | UART | Sysupgrade image | Size |
