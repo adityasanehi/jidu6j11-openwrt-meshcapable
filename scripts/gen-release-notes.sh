@@ -21,6 +21,8 @@ upstream_date="$(git -C "$ROOT/openwrt" log -1 --format=%cs "$UPSTREAM_SHA" 2>/d
 cat <<EOF
 Unofficial OpenWrt snapshot builds for the Jio Router AX6000 (JIDU6J11). Not affiliated with Jio or the OpenWrt project.
 
+JIDU6411 only. Includes wpad-mesh-mbedtls built from the same OpenWrt/hostapd tree as the image; wpad-basic-mbedtls is excluded. Mesh operation on hardware has not yet been verified for this build.
+
 > **Check your SKU before flashing.** Images are SKU-specific (wifi calibration and UART voltage differ). Flashing the wrong one can break wifi.
 
 | SKU | UART | Sysupgrade image | Size |
@@ -55,6 +57,10 @@ fi
 cat <<EOF
 
 Verify downloads with \`sha256sums\`.
+
+The matching wpad APK, image manifest, build configuration, source revisions,
+feed revisions, hostapd recipe and applied iwinfo patch are included as build inputs.
+The APK is specific to this firmware; it is not a general snapshot upgrade.
 
 Build-Hash: $HASH
 EOF

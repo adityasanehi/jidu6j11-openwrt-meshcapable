@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Clone OpenWrt, merge the device-support PR, apply patches, set up feeds and .config.
 # Run from anywhere; works relative to the repo root.
-# Env: OPENWRT_REPO, OPENWRT_BRANCH, PR_NUMBER, TARGET, SUBTARGET, EXPECTED_DEVICES
+# Env: OPENWRT_REPO, OPENWRT_BRANCH, OPENWRT_REVISION, PR_NUMBER, PR_REVISION,
+# IWINFO_PRS, TARGET, SUBTARGET, EXPECTED_DEVICES
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,10 +23,14 @@ echo "::group::Clone OpenWrt"
 rm -rf openwrt
 git clone --branch "$OPENWRT_BRANCH" "$OPENWRT_REPO" openwrt
 cd openwrt
+if [ -n "${OPENWRT_REVISION:-}" ]; then
+  git fetch origin "$OPENWRT_REVISION"
+  git checkout --detach FETCH_HEAD
+fi
 UPSTREAM_SHA="$(git rev-parse HEAD)"
 PR_SHA=""
 if [ -n "$PR_NUMBER" ]; then
-  git fetch origin "pull/$PR_NUMBER/head"
+  git fetch origin "${PR_REVISION:-pull/$PR_NUMBER/head}"
   PR_SHA="$(git rev-parse FETCH_HEAD)"
   git merge --no-edit FETCH_HEAD
 fi

@@ -1,9 +1,11 @@
-# OpenWrt snapshots for Jio Router AX6000 (JIDU6J11)
+# Mesh-enabled OpenWrt for Jio Router AX6000 (JIDU6411)
 
-[![Build](https://github.com/SahilB69/jidu6j11-openwrt/actions/workflows/build.yml/badge.svg)](https://github.com/SahilB69/jidu6j11-openwrt/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/SahilB69/jidu6j11-openwrt?label=latest%20snapshot)](https://github.com/SahilB69/jidu6j11-openwrt/releases/latest)
+[![Build](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml/badge.svg)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/adityasanehi/jidu6j11-openwrt-meshcapable?label=latest%20snapshot)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/releases/latest)
 
-Unofficial daily OpenWrt snapshot builds for the Jio Router AX6000 (JIDU6J11, IPQ9554), covering all six SKUs. Each build adds the device support that isn't in official OpenWrt yet, a few extra patches, and a set of useful packages.
+JIDU6411-only fork of [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt). Builds include `wpad-mesh-mbedtls` from the same OpenWrt/hostapd tree as the firmware and exclude `wpad-basic-mbedtls`. Tailscale and its tunnel driver are included to retain the existing gateway service. No device configuration or credentials are embedded.
+
+Hardware acceptance is pending. A successful CI build does not prove authenticated mesh, PPPoE, DHCP/DNS or Wi-Fi operation on the router.
 
 > **Unofficial build.** Not affiliated with Jio or the OpenWrt project. Snapshots are development builds and can break. Flashing firmware can brick your device, so use these images at your own risk.
 
@@ -11,8 +13,7 @@ Unofficial daily OpenWrt snapshot builds for the Jio Router AX6000 (JIDU6J11, IP
 
 | SKUs | UART voltage |
 |------|--------------|
-| 6111, 6411, 6611 | 3.3 V |
-| 6711, 6811, 6911 | 1.8 V |
+| 6411 | 3.3 V |
 
 **Flash only the image for your exact SKU.** The SKUs differ in hardware details such as Wi-Fi calibration data and UART voltage, so a wrong image can break Wi-Fi or worse. UART voltage also matters if you ever need a serial adapter for recovery.
 
@@ -30,9 +31,11 @@ These differences affect Wi-Fi range and thermals, so keep them in mind when com
 
 ## Downloads
 
-Builds are published on the [Releases page](https://github.com/SahilB69/jidu6j11-openwrt/releases) as `snapshot-YYYYMMDD`. The last 7 daily releases are kept, and older ones are deleted automatically. Each release contains:
+Builds are published on the [Releases page](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/releases) as `snapshot-YYYYMMDD`. The last 7 releases are kept, and older ones are deleted automatically. Each release contains:
 
-- **Sysupgrade images**, one per SKU. Pick the one that matches your device.
+- **JIDU6411 sysupgrade image** and matching recovery initramfs. Other SKUs are not built.
+- **Matching `wpad-mesh-mbedtls-*.apk`**, emitted by the firmware build. It targets that exact firmware, not other snapshots.
+- **Build inputs:** image manifest, `.config`, base/device-support revisions, fork commit, feed revisions, hostapd recipe and applied iwinfo patch.
 - **`initramfs-uImage.itb`**, an image that boots from RAM. Use it for a first install or for recovery.
 - **`sha256sums`**, for checking that a download is intact.
 
@@ -47,7 +50,7 @@ GitHub also adds a "Source code" archive to every release. It only holds this re
 
 ## What's included
 
-- **OpenWrt `main` with device support merged in.** The Jio AX6000 isn't in official snapshots yet, so each build merges [PR #26498](https://github.com/openwrt/openwrt/pull/26498) on top of the current `main`. This goes away once the PR is merged upstream.
+- **OpenWrt `main` with device support merged in.** The Jio AX6000 isn't in official snapshots yet, so each build merges [PR #26498](https://github.com/openwrt/openwrt/pull/26498) on top of the pinned OpenWrt base. This goes away once the PR is merged upstream.
 - **Custom Wi-Fi board data and driver patches.** Board files in `bdf/` are copied into the `ipq-wifi` package, and ath11k patches in `patches/ath11k/` are added to the mac80211 package. These are changes that can't go upstream or aren't merged yet.
 - **iwinfo [PR #51](https://github.com/openwrt/iwinfo/pull/51).** It's downloaded and applied at build time. It adds the IPQ9574 device ID.
 - **Patched Wi-Fi regulatory domain.** A custom ath11k patch provides a merged FCC regulatory domain, enabling up to 30 dBm transmit power across supported 5 GHz channels and channel widths.
@@ -56,17 +59,18 @@ GitHub also adds a "Source code" archive to every release. It only holds this re
 
 ## How the builds work
 
-- The workflow ([`.github/workflows/build.yml`](.github/workflows/build.yml)) runs daily at 02:00 IST (20:30 UTC) and can also be started by hand from the Actions tab. Tick "Build even if nothing changed" to force a build.
-- It first checks whether anything changed: the OpenWrt `main` commit, the device-support PR, the iwinfo PR, or files in this repo. If not, it skips the build, so you only get a new release when there is something new.
-- All six SKUs are built in a single run and published together.
+- Start [the workflow](.github/workflows/build.yml) manually from Actions. Tick "Build even if nothing changed" for the first run. Scheduled builds are disabled.
+- The OpenWrt base and device-support commit are pinned to upstream `snapshot-20261123`: base `14a07b78e9ac9d604547533550e6aa41955ac588`, PR #26498 at `5b52c230e955eda0519db9a0961faf869bb66cdf`. Updating the base requires reviewing these pins together.
+- It first checks whether anything changed: the pinned OpenWrt/device-support commits, the iwinfo PR, or files in this repo. If not, it skips the build, so you only get a new release when there is something new.
+- Only JIDU6411 is selected in `config/base.diffconfig`; CI verifies one profile, mesh wpad enabled, and basic wpad absent from both the configuration and image manifest.
 - Downloads and compiler output are cached between runs to keep builds fast.
 
 ## Repository layout
 
 ```
-.github/workflows/build.yml          daily build and release workflow
+.github/workflows/build.yml          manual build and release workflow
 config/
-  base.diffconfig                    target and the six device profiles
+  base.diffconfig                    target and the JIDU6411 device profile
   extra-packages.txt                 extra packages, one per line
 patches/
   openwrt/                           patches for the OpenWrt tree (applied with git am)
@@ -84,8 +88,8 @@ scripts/
 
 - **Packages:** edit `config/extra-packages.txt`. A leading `-` removes a package that would otherwise be included.
 - **Patches:** add `git format-patch` files to `patches/openwrt/` (numbered, so the order is clear), or to `patches/ath11k/` for the Wi-Fi driver. Keep them with plain LF line endings: add `*.patch -text` to `.gitattributes` so Git doesn't convert them.
-- **After a PR is merged upstream:** clear `PR_NUMBER` (device support) or `IWINFO_PRS` (iwinfo) at the top of `build.yml`, otherwise the patch may fail because the change is already there.
-- **Local build:** run `scripts/prepare.sh` on a machine with the OpenWrt build dependencies, then `cd openwrt && make download && make -j$(nproc)`.
+- **After updating the pinned base to include a merged PR:** clear `PR_NUMBER` and `PR_REVISION` (device support) or `IWINFO_PRS` (iwinfo) in `build.yml`. Do not clear pins just because a PR merged after the pinned base.
+- **Local build:** export the same `env` values as the workflow, including `OPENWRT_REVISION`, `PR_NUMBER`, `PR_REVISION`, `IWINFO_PRS`, and `EXPECTED_DEVICES`. Run `bash scripts/prepare.sh` with the OpenWrt build dependencies installed, then `cd openwrt && make download && make -j$(nproc)`. Preserve those pins and the recorded feed revisions when reproducing a release.
 
 ## Help get this merged upstream
 
@@ -102,6 +106,8 @@ Reports from more SKUs show the maintainers that the support has been tested on 
 Problems with these builds (packages, patches, the workflow) belong in this repo's issues. Bugs in OpenWrt itself or in the device support should be reported upstream, in the OpenWrt project or on PR #26498.
 
 ## Credits
+
+Forked from [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt).
 
 Thanks to [@Sandiep](https://github.com/Sandiep) for his initial work and contributions on this project.
 

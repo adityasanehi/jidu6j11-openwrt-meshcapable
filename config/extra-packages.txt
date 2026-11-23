@@ -1,5 +1,13 @@
 # One package per line. "#" starts a comment. A leading "-" removes a package.
 
+# --- Authenticated 802.11s mesh, built with this firmware's hostapd tree ---
+-wpad-basic-mbedtls
+wpad-mesh-mbedtls
+
+# --- Preserve the gateway's existing VPN service ---
+tailscale
+kmod-tun
+
 # --- USB storage ---
 kmod-usb-storage
 kmod-usb-storage-uas

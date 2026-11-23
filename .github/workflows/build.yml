@@ -1,4 +1,4 @@
-name: OpenWrt Snapshot Build for Jio AX6000 (JIDU6J11)
+name: OpenWrt Mesh Build for JIDU6411
 
 on:
   workflow_dispatch:
@@ -7,8 +7,6 @@ on:
         description: "Build even if nothing changed"
         type: boolean
         default: false
-  schedule:
-    - cron: "30 20 * * *" # 02:00 IST, daily
 
 permissions:
   contents: write
@@ -16,12 +14,14 @@ permissions:
 env:
   OPENWRT_REPO: https://github.com/openwrt/openwrt.git
   OPENWRT_BRANCH: main
+  OPENWRT_REVISION: 14a07b78e9ac9d604547533550e6aa41955ac588
   PR_NUMBER: "26498" # upstream PR with the device support; set to "" once merged
+  PR_REVISION: 5b52c230e955eda0519db9a0961faf869bb66cdf
   IWINFO_PRS: "51" # open openwrt/iwinfo PRs to patch in (space-separated); set to "" once merged
   TARGET: qualcommbe
   SUBTARGET: ipq95xx
-  SKUS: "6111 6411 6611 6711 6811 6911"
-  EXPECTED_DEVICES: "6" # prepare.sh fails if .config does not enable exactly this many profiles
+  SKUS: "6411"
+  EXPECTED_DEVICES: "1" # prepare.sh fails if .config does not enable exactly this many profiles
   KEEP_RELEASES: "7"
 
 jobs:
@@ -40,16 +40,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
         run: |
-          up=$(git ls-remote "$OPENWRT_REPO" "refs/heads/$OPENWRT_BRANCH" | cut -f1)
+          up="$OPENWRT_REVISION"
           pr=""
           if [ -n "$PR_NUMBER" ]; then
-            pr=$(git ls-remote "$OPENWRT_REPO" "refs/pull/$PR_NUMBER/head" | cut -f1)
+            pr="$PR_REVISION"
           fi
           iw=""
           for n in $IWINFO_PRS; do
             iw="$iw $(git ls-remote https://github.com/openwrt/iwinfo "refs/pull/$n/head" | cut -f1)"
           done
-          own=$(git ls-tree -r HEAD -- config patches files bdf feeds.conf.default.d scripts | sha256sum | cut -d' ' -f1)
+          own=$(git ls-tree -r HEAD -- .github/workflows config patches files bdf feeds.conf.default.d scripts | sha256sum | cut -d' ' -f1)
           hash=$(echo "$up $pr $iw $own" | sha256sum | cut -c1-16)
 
           last=$(gh release view --json body -q .body 2>/dev/null | grep -oP 'Build-Hash: \K\w+' || true)
@@ -96,6 +96,14 @@ jobs:
 
     - name: Prepare tree
       run: bash scripts/prepare.sh
+
+    - name: Verify mesh configuration
+      run: |
+        grep -qx 'CONFIG_PACKAGE_wpad-mesh-mbedtls=y' openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_wpad-basic[^=]*=y' openwrt/.config; then
+          echo '::error::Basic wpad conflicts with mesh wpad'
+          exit 1
+        fi
 
     - name: Download sources
       working-directory: openwrt
@@ -179,9 +187,23 @@ jobs:
       run: |
         d=openwrt/bin/targets/$TARGET/$SUBTARGET
         mkdir out
-        find "$d" -maxdepth 1 -type f \
-          \( -name '*sysupgrade*' -o -name '*initramfs*' \) \
-          -exec cp {} out/ \;
+        cp "$d"/*-jidu6411-squashfs-sysupgrade.bin out/
+        cp "$d"/*-jidu6411-initramfs-uImage.itb out/
+        cp "$d"/*.manifest out/
+        grep -q '^wpad-mesh-mbedtls ' out/*.manifest
+        if grep -q '^wpad-basic' out/*.manifest; then
+          echo '::error::Image manifest contains basic wpad'
+          exit 1
+        fi
+        cp openwrt/bin/packages/aarch64_cortex-a53/base/wpad-mesh-mbedtls-*.apk out/
+        cp build-info.env out/
+        cp openwrt/.config out/build.config
+        cp openwrt/feeds.conf out/feeds.conf
+        (cd openwrt && ./scripts/feeds list -s) > out/feeds.buildinfo
+        cp openwrt/package/network/services/hostapd/Makefile out/hostapd.buildinfo
+        cp openwrt/package/network/utils/iwinfo/patches/900-iwinfo-pr-*.patch out/
+        git -C openwrt rev-parse HEAD > out/openwrt-commit.txt
+        git rev-parse HEAD > out/fork-commit.txt
         ls -lh out
 
     - name: Publish release
