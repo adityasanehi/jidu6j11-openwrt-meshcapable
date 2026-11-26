@@ -3,7 +3,7 @@
 [![Build](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml/badge.svg)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/adityasanehi/jidu6j11-openwrt-meshcapable?label=latest%20snapshot)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/releases/latest)
 
-JIDU6411-only fork of [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt). Builds include `wpad-mbedtls` from the same OpenWrt/hostapd tree as the firmware and exclude `wpad-basic-mbedtls`. Upstream full wpad provides mesh support; the old mesh-only override is removed. Tailscale and its tunnel driver are included to retain the existing gateway service. No device configuration or credentials are embedded.
+JIDU6411-only fork of [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt). Builds include `wpad-mbedtls` from the same OpenWrt/hostapd tree as the firmware and exclude `wpad-basic-mbedtls`. Upstream full wpad provides mesh support; the old mesh-only override is removed. The TUN driver is included so users can install Tailscale separately after flashing. No device configuration or credentials are embedded.
 
 Hardware acceptance is pending. A successful CI build does not prove authenticated mesh, PPPoE, DHCP/DNS or Wi-Fi operation on the router.
 

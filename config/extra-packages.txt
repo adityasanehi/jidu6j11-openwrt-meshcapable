@@ -1,9 +1,5 @@
 # One package per line. "#" starts a comment. A leading "-" removes a package.
 
-# --- Preserve the gateway's existing VPN service ---
-tailscale
-kmod-tun
-
 # --- USB storage ---
 kmod-usb-storage
 kmod-usb-storage-uas
@@ -31,6 +27,7 @@ kmod-usb-net-asix-ax88179
 
 # --- Network kmods ---
 kmod-wireguard
+kmod-tun
 kmod-zram
 kmod-nat46
 
