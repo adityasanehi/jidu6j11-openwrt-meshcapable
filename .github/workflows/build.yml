@@ -14,9 +14,9 @@ permissions:
 env:
   OPENWRT_REPO: https://github.com/openwrt/openwrt.git
   OPENWRT_BRANCH: main
-  OPENWRT_REVISION: 14a07b78e9ac9d604547533550e6aa41955ac588
+  OPENWRT_REVISION: f76496253dfc6a987843a32c5f18b92f668dd3e0
   PR_NUMBER: "26498" # upstream PR with the device support; set to "" once merged
-  PR_REVISION: 5b52c230e955eda0519db9a0961faf869bb66cdf
+  PR_REVISION: 727ed7916a1df588a5a325119e837fec5483c062
   IWINFO_PRS: "51" # open openwrt/iwinfo PRs to patch in (space-separated); set to "" once merged
   TARGET: qualcommbe
   SUBTARGET: ipq95xx
@@ -49,7 +49,7 @@ jobs:
           for n in $IWINFO_PRS; do
             iw="$iw $(git ls-remote https://github.com/openwrt/iwinfo "refs/pull/$n/head" | cut -f1)"
           done
-          own=$(git ls-tree -r HEAD -- .github/workflows config patches files bdf feeds.conf.default.d scripts | sha256sum | cut -d' ' -f1)
+          own=$(git ls-tree -r HEAD -- .github/workflows config patches tree files bdf feeds.conf.default.d scripts | sha256sum | cut -d' ' -f1)
           hash=$(echo "$up $pr $iw $own" | sha256sum | cut -c1-16)
 
           last=$(gh release view --json body -q .body 2>/dev/null | grep -oP 'Build-Hash: \K\w+' || true)
@@ -97,11 +97,11 @@ jobs:
     - name: Prepare tree
       run: bash scripts/prepare.sh
 
-    - name: Verify mesh configuration
+    - name: Verify full wpad configuration
       run: |
-        grep -qx 'CONFIG_PACKAGE_wpad-mesh-mbedtls=y' openwrt/.config
-        if grep -Eq '^CONFIG_PACKAGE_wpad-basic[^=]*=y' openwrt/.config; then
-          echo '::error::Basic wpad conflicts with mesh wpad'
+        grep -qx 'CONFIG_PACKAGE_wpad-mbedtls=y' openwrt/.config
+        if grep -Eq '^CONFIG_PACKAGE_wpad-(basic|mesh)[^=]*=y' openwrt/.config; then
+          echo '::error::Conflicting wpad variant selected alongside full wpad'
           exit 1
         fi
 
@@ -190,12 +190,12 @@ jobs:
         cp "$d"/*-jidu6411-squashfs-sysupgrade.bin out/
         cp "$d"/*-jidu6411-initramfs-uImage.itb out/
         cp "$d"/*.manifest out/
-        grep -q '^wpad-mesh-mbedtls ' out/*.manifest
-        if grep -q '^wpad-basic' out/*.manifest; then
-          echo '::error::Image manifest contains basic wpad'
+        grep -q '^wpad-mbedtls ' out/*.manifest
+        if grep -Eq '^wpad-(basic|mesh)' out/*.manifest; then
+          echo '::error::Image manifest contains a conflicting wpad variant'
           exit 1
         fi
-        apks=(openwrt/bin/packages/aarch64_cortex-a53/base/wpad-mesh-mbedtls-*.apk)
+        apks=(openwrt/bin/packages/aarch64_cortex-a53/base/wpad-mbedtls-*.apk)
         test "${#apks[@]}" -eq 1
         cp "${apks[0]}" "out/$(basename "${apks[0]}" | tr '~' '.')"
         python3 scripts/test-legacy-sysupgrade.py openwrt/staging_dir/host/bin/fwtool

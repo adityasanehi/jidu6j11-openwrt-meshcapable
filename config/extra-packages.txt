@@ -1,9 +1,5 @@
 # One package per line. "#" starts a comment. A leading "-" removes a package.
 
-# --- Authenticated 802.11s mesh, built with this firmware's hostapd tree ---
--wpad-basic-mbedtls
-wpad-mesh-mbedtls
-
 # --- Preserve the gateway's existing VPN service ---
 tailscale
 kmod-tun
@@ -38,6 +34,23 @@ kmod-wireguard
 kmod-zram
 kmod-nat46
 
+# --- SQM / CAKE (FEAT-1, repo issue #1). Installed but DISABLED by default:
+# sqm-scripts ships its only queue with enabled '0'; see files/etc/uci-defaults/80-sqm-wan.
+kmod-sched-core             # tc qdisc/classifier/action core (ingress qdisc, u32, act_mirred)
+kmod-sched-cake             # CAKE shaper
+kmod-ifb                    # IFB device so CAKE can shape WAN ingress (download)
+tc-tiny                     # tc binary; enough for sqm-scripts (no bpf/xtables), smallest tc variant
+sqm-scripts                 # SQM framework (/etc/config/sqm, init script, hotplug)
+luci-app-sqm                # LuCI page: Network > SQM QoS
+
+
+# --- Wi-Fi security (FEAT-2) ---
+# Full mbedTLS wpad replaces the target default wpad-basic-mbedtls. Same TLS
+# library (no new libs). Adds 802.11v (WNM/BSS transition), WPA2/3-Enterprise
+# (EAP/RADIUS), 802.11s mesh, DPP. Basic already has WPA3-SAE, OWE, 11r, 11w, 11k.
+-wpad-basic-mbedtls
+wpad-mbedtls
+
 # --- Tools ---
 htop
 nano
@@ -46,4 +59,4 @@ iperf3
 ethtool
 ip-full
 zram-swap
-
+tcpdump-mini                # packet capture for WAN/DHCP/PPPoE/Wi-Fi debugging when no feed is reachable

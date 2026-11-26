@@ -3,7 +3,7 @@
 [![Build](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml/badge.svg)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/adityasanehi/jidu6j11-openwrt-meshcapable?label=latest%20snapshot)](https://github.com/adityasanehi/jidu6j11-openwrt-meshcapable/releases/latest)
 
-JIDU6411-only fork of [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt). Builds include `wpad-mesh-mbedtls` from the same OpenWrt/hostapd tree as the firmware and exclude `wpad-basic-mbedtls`. Tailscale and its tunnel driver are included to retain the existing gateway service. No device configuration or credentials are embedded.
+JIDU6411-only fork of [SahilB69/jidu6j11-openwrt](https://github.com/SahilB69/jidu6j11-openwrt). Builds include `wpad-mbedtls` from the same OpenWrt/hostapd tree as the firmware and exclude `wpad-basic-mbedtls`. Upstream full wpad provides mesh support; the old mesh-only override is removed. Tailscale and its tunnel driver are included to retain the existing gateway service. No device configuration or credentials are embedded.
 
 Hardware acceptance is pending. A successful CI build does not prove authenticated mesh, PPPoE, DHCP/DNS or Wi-Fi operation on the router.
 
@@ -35,7 +35,7 @@ Builds are published on the [Releases page](https://github.com/adityasanehi/jidu
 
 - **JIDU6411 sysupgrade image** and matching recovery initramfs. Other SKUs are not built.
 - **`*-jidu6411-legacy-sysupgrade.bin`**, for a physically confirmed JIDU6411 running older firmware that reports `jiorouter,ax6000-jidu6j11`. Its kernel and rootfs are unchanged; the archive directory and supported-board metadata match the older upgrader. Use the standard image for firmware already reporting `jiorouter,ax6000-jidu6411`. Always run `sysupgrade -T` first; never force an image.
-- **Matching `wpad-mesh-mbedtls-*.apk`**, emitted by the firmware build. It targets that exact firmware, not other snapshots.
+- **Matching `wpad-mbedtls-*.apk`**, emitted by the firmware build. It targets that exact firmware, not other snapshots.
 - **Build inputs:** image manifest, `.config`, base/device-support revisions, fork commit, feed revisions, hostapd recipe and applied iwinfo patch.
 - **`initramfs-uImage.itb`**, an image that boots from RAM. Use it for a first install or for recovery.
 - **`sha256sums`**, for checking that a download is intact.
@@ -63,9 +63,9 @@ GitHub also adds a "Source code" archive to every release. It only holds this re
 ## How the builds work
 
 - Start [the workflow](.github/workflows/build.yml) manually from Actions. Tick "Build even if nothing changed" for the first run. Scheduled builds are disabled.
-- The OpenWrt base and device-support commit are pinned to upstream `snapshot-20261123`: base `14a07b78e9ac9d604547533550e6aa41955ac588`, PR #26498 at `5b52c230e955eda0519db9a0961faf869bb66cdf`. Updating the base requires reviewing these pins together.
+- The OpenWrt base and device-support commit are pinned to upstream `snapshot-20261126`: base `f76496253dfc6a987843a32c5f18b92f668dd3e0`, PR #26498 at `727ed7916a1df588a5a325119e837fec5483c062`. Updating the base requires reviewing these pins together.
 - It first checks whether anything changed: the pinned OpenWrt/device-support commits, the iwinfo PR, or files in this repo. If not, it skips the build, so you only get a new release when there is something new.
-- Only JIDU6411 is selected in `config/base.diffconfig`; CI verifies one profile, mesh wpad enabled, and basic wpad absent from both the configuration and image manifest.
+- Only JIDU6411 is selected in `config/base.diffconfig`; CI verifies one profile, full wpad enabled, and basic/mesh-only wpad variants absent from both the configuration and image manifest.
 - Downloads and compiler output are cached between runs to keep builds fast.
 
 ## Repository layout
@@ -75,6 +75,7 @@ GitHub also adds a "Source code" archive to every release. It only holds this re
 config/
   base.diffconfig                    target and the JIDU6411 device profile
   extra-packages.txt                 extra packages, one per line
+tree/                                raw OpenWrt overlays, including EDMA kernel patches
 patches/
   openwrt/                           patches for the OpenWrt tree (applied with git am)
   packages/                          patches for packages from the packages feed
